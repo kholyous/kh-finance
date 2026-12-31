@@ -389,8 +389,10 @@ async function syncNow(manual){
 }
 function notices(){
  return (clash?box('<div class=flex><b class=gold>'+t('فيه تعديلات مختلفة على جهازين','Different changes on two devices')+'</b>'+btn(t('مراجعة واختيار','Review'),'showClash()','primary')+'</div>')+'<br>':'')+
- (needLogin?box('<div class=flex><span>'+t('الربط مع Dropbox اتلغى. بياناتك محفوظة على الجهاز.','The Dropbox link was revoked. Your data is saved on this device.')+'</span>'+btn(t('ربط من جديد','Link again'),'relink()','primary')+'</div>')+'<br>':'')
+ (needLogin?box('<div class=flex><span>'+t('الربط مع Dropbox اتلغى. بياناتك محفوظة على الجهاز.','The Dropbox link was revoked. Your data is saved on this device.')+'</span>'+btn(t('ربط من جديد','Link again'),'relink()','primary')+'</div>')+'<br>':'')+
+ (!desktop&&face.possible()&&!face.on()&&!localStorage.getItem('kfPersonal.faceAsked')?box('<div class=flex><span>'+t('تحب تفتح البرنامج بـ Face ID؟','Open the app with Face ID?')+'</span><span>'+btn(t('تفعيل','Turn on'),'faceSetup()','primary')+' '+btn(t('لا','No'),'faceLater()')+'</span></div>')+'<br>':'')
 }
+function faceLater(){localStorage.setItem('kfPersonal.faceAsked','1');render()}
 // Face ID (phone only): a passkey held by the phone gives a secret after Face ID, and that secret unwraps the vault key.
 // The wrapped key stays on this phone. The password always keeps working.
 const face=(()=>{
@@ -470,18 +472,18 @@ async function relink(){
 function disconnect(){if(confirm(t('إيقاف المزامنة على هذا الجهاز؟ البيانات تفضل محفوظة عليه.','Stop syncing on this device? Data stays on it.'))){cloud.forget();needLogin=false;clash=null;statusText='';render()}}
 function configPanel(){
 return line(t('المزامنة','Sync'),btn(enabled()?t('تغيير الربط','Change link'):t('ربط المزامنة','Link sync'),'relink()')+(enabled()?' '+btn(t('إيقاف','Stop'),'disconnect()'):''))+
-(face.possible()?line(t('الفتح بـ Face ID','Open with Face ID'),face.on()?btn(t('إيقاف','Stop'),'faceOff()'):btn(t('تفعيل','Turn on'),'faceSetup()')):'')+
+(desktop?'':line(t('الفتح بـ Face ID','Open with Face ID'),!face.possible()?'<small class=gold>'+t('الجهاز لا يسمح به لهذه الصفحة','Not allowed by this device for this page')+'</small>':face.on()?btn(t('إيقاف','Stop'),'faceOff()'):btn(t('تفعيل','Turn on'),'faceSetup()')))+
 '<p id=syncMsg class=good>'+esc(statusText)+'</p>'+(enabled()?'<small dir=ltr>Dropbox · Apps/KH Finance</small>'+line(t('تحديث','Refresh'),btn('↻','syncNow(true)')):'')+(desktop?line(t('نسخ مشفرة محلية · آخر 50 تغيير','Local encrypted backups · last 50 changes'),btn(t('استعادة','Restore'),'restore()')):
-(localStorage.getItem('kfPersonal.previous')?line(t('النسخة قبل آخر حفظ','Version before last save'),btn(t('استعادة','Restore'),'restore(-1)')):'')+kept().map((k,i)=>line(t('نسخة من تعارض ','Conflict copy ')+'<bdi dir=ltr>'+esc(new Date(k.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))+'</bdi>',btn(t('استعادة','Restore'),'restore('+i+')'))).join(''))
+(localStorage.getItem('kfPersonal.previous')?line(t('النسخة قبل آخر حفظ','Version before last save'),btn(t('استعادة','Restore'),'restore(-1)')):'')+kept().map((k,i)=>line(t('نسخة من تعارض ','Conflict copy ')+'<bdi dir=ltr>'+esc(new Date(k.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))+'</bdi>',btn(t('استعادة','Restore'),'restore('+i+')'))).join('')+line(t('رقم النسخة','Version'),'<bdi dir=ltr>D869F909587B</bdi>'))
 }
 async function restore(i){try{let x=desktop?host.Restore():i<0?localStorage.getItem('kfPersonal.previous'):kept()[i].x;if(!x)return;let old=await decrypt(x,secret);if(!confirm(t('استعادة النسخة وتسجيلها كتحديث جديد؟','Restore as new revision?')))return;old.rev=s.rev;old.prev=s.prev;s=old;await save()}catch{alert(t('تعذر فتح النسخة بنفس كلمة المرور','Could not open this copy with the same password'))}}
 async function lock(){if(!secret)return;waitingLock=true;document.body.style.visibility='hidden';await pending;location.reload()}
 // Start: open the local vault; or link first and open the synced one; or create a new vault.
-function login(found=null){
+function login(found=null,alone=false){
  const page=x=>$('app').innerHTML='<div style="max-width:450px;margin:8vh auto">'+box('<div class=logo dir=ltr><b>KH</b>Finance</div>'+x+'<br><small>AES-GCM · KH Finance</small>')+'</div>'
  document.querySelector('aside').hidden=true;$('app').style.margin='auto'
  raw=readLocal()||found||''
- if(!raw&&found===null&&!desktop)return linkPage()
+ if(!raw&&found===null&&!alone)return linkPage()
  let create=!raw
  const open=async k=>{
  s=create?fresh():await decrypt(raw,k)
@@ -506,7 +508,7 @@ function login(found=null){
  }}
 async function linkPage(){
  let body;try{body='<form>'+linkFields(await cloud.begin())+'<button class=primary>ربط</button></form>'}catch(e){body='<p class=gold>'+why(e.code)+'</p>'}
- $('app').innerHTML='<div style="max-width:450px;margin:8vh auto">'+box('<div class=logo dir=ltr><b>KH</b>Finance</div><h2>ربط الجهاز بخزنتك</h2><p class=muted>البيانات بتتشفر على الجهاز قبل رفعها، والبرنامج يوصل لمجلده فقط في Dropbox.</p><br>'+body+'<p id=warning class=bad></p>'+(desktop?btn('رجوع','login()'):''))+'</div>'
+ $('app').innerHTML='<div style="max-width:450px;margin:8vh auto">'+box('<div class=logo dir=ltr><b>KH</b>Finance</div><h2>ربط الجهاز بخزنتك</h2><p class=muted>البيانات بتتشفر على الجهاز قبل رفعها، والبرنامج يوصل لمجلده فقط في Dropbox.</p><br>'+body+'<p id=warning class=bad></p>'+(desktop?'<br>'+btn('أول مرة ومن غير مزامنة','login(null,true)'):''))+'</div>'
  if($('app').querySelector('form'))$('app').querySelector('form').onsubmit=async e=>{
  e.preventDefault();let b=e.target.querySelector('button');b.disabled=true;$('warning').textContent=''
  try{login(await cloud.link(e.target.elements.code.value.trim()))}catch(x){$('warning').textContent=why(x.code);b.disabled=false}
