@@ -272,9 +272,9 @@ let secret,salt,raw='',pending=Promise.resolve(),busy=0,blocked=false,clash=null
 const readLocal=()=>desktop?host.Local():localStorage.getItem('kfPersonal.vault')||'',enabled=()=>cloud.linked(),kept=()=>JSON.parse(localStorage.getItem('kfPersonal.kept')||'[]')
 function writeLocal(x){if(desktop)host.Save(x);else{if(raw)localStorage.setItem('kfPersonal.previous',raw);localStorage.setItem('kfPersonal.vault',x)}raw=x}
 function keepCopy(x){if(desktop)host.Backup(x);else localStorage.setItem('kfPersonal.kept',JSON.stringify([{at:new Date().toISOString(),x},...kept()].slice(0,5)))}
-async function derive(password,salt){
+async function derive(password,salt,extractable=false){
 let material=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey'])
-return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},extractable,['encrypt','decrypt'])}
 async function decrypt(x,key){let p=JSON.parse(x);if(p.kf!==1)throw Error();return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(p.iv)},key,bytes(p.data))))}
 async function encrypt(data){
 let iv=random(12)
@@ -391,6 +391,46 @@ function notices(){
  return (clash?box('<div class=flex><b class=gold>'+t('فيه تعديلات مختلفة على جهازين','Different changes on two devices')+'</b>'+btn(t('مراجعة واختيار','Review'),'showClash()','primary')+'</div>')+'<br>':'')+
  (needLogin?box('<div class=flex><span>'+t('الربط مع Dropbox اتلغى. بياناتك محفوظة على الجهاز.','The Dropbox link was revoked. Your data is saved on this device.')+'</span>'+btn(t('ربط من جديد','Link again'),'relink()','primary')+'</div>')+'<br>':'')
 }
+// Face ID (phone only): a passkey held by the phone gives a secret after Face ID, and that secret unwraps the vault key.
+// The wrapped key stays on this phone. The password always keeps working.
+const face=(()=>{
+ const K='kfPersonal.face',saved=()=>{try{return JSON.parse(localStorage.getItem(K))}catch{return null}},problem=code=>Object.assign(Error(code),{code})
+ let made=null
+ async function wrapper(id,prf){
+  let c=await navigator.credentials.get({publicKey:{challenge:random(32),allowCredentials:[{type:'public-key',id,transports:['internal']}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:prf}}}}})
+  let out=c.getClientExtensionResults().prf?.results?.first;if(!out)throw problem('old')
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:enc.encode('KH Finance vault key')},await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ }
+ return {
+  possible:()=>!desktop&&!!window.PublicKeyCredential&&!!navigator.credentials,
+  on:()=>!!saved(),ready:()=>{let x=saved();return !!x&&!!raw&&x.salt===JSON.parse(raw).salt},
+  async enable(password){
+   let salt=JSON.parse(raw).salt,k=await derive(password,bytes(salt),true)
+   try{await decrypt(raw,k)}catch{throw problem('password')}
+   if(!made){
+    let prf=random(32),c=await navigator.credentials.create({publicKey:{challenge:random(32),rp:{name:'KH Finance'},user:{id:random(16),name:'KH Finance',displayName:'KH Finance'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:prf}}}}})
+    if(c.getClientExtensionResults().prf?.enabled===false)throw problem('old')
+    made={id:new Uint8Array(c.rawId),prf}
+   }
+   let iv=random(12),w=await wrapper(made.id,made.prf)
+   localStorage.setItem(K,JSON.stringify({id:b64(made.id),prf:b64(made.prf),salt,iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},w,await crypto.subtle.exportKey('raw',k)))}));made=null
+  },
+  async key(){
+   let x=saved(),w=await wrapper(bytes(x.id),bytes(x.prf))
+   return crypto.subtle.importKey('raw',await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(x.iv)},w,bytes(x.data)),'AES-GCM',false,['encrypt','decrypt'])
+  },
+  off(){localStorage.removeItem(K)}
+ }
+})()
+function faceSetup(){
+ form(t('الفتح بـ Face ID','Open with Face ID'),'<p class=muted>'+t('اكتب كلمة المرور مرة واحدة للتأكيد. أي حد يعرف رمز قفل الآيفون ممكن يفتح البرنامج كمان.','Enter your password once to confirm. Anyone who knows this iPhone passcode may be able to open the app too.')+'</p><br>'+field('pass',t('كلمة المرور','Password'),'','password','required autocomplete=off'),()=>{})
+ let b=$('modal').querySelector('button.primary');b.textContent=t('تفعيل','Turn on')
+ $('modal').querySelector('form').onsubmit=async ev=>{
+ ev.preventDefault();b.disabled=true;$('msg').textContent=''
+ try{await pending;await face.enable(ev.target.elements.pass.value);$('modal').close();render();status(t('Face ID اتفعّل ✓','Face ID is on ✓'))}
+ catch(e){$('msg').textContent=e.code==='password'?t('كلمة المرور غير صحيحة.','Wrong password.'):e.code==='old'||e.name==='NotSupportedError'?t('الجهاز ده لا يدعم الفتح بـ Face ID هنا. محتاج iOS 18 أو أحدث.','This device cannot use Face ID here. It needs iOS 18 or later.'):t('ما اكتملش. اضغط تفعيل مرة كمان.','Not finished. Press Turn on again.');b.disabled=false}
+ }}
+function faceOff(){if(confirm(t('إيقاف الفتح بـ Face ID؟ كلمة المرور تفضل شغالة.','Turn off Face ID? Your password still works.'))){face.off();render()}}
 // Readable list of entries found in version a and missing from version b.
 function onlyIn(a,b){
  let out=[],each=(k,show)=>{let left=(b[k]||[]).map(x=>JSON.stringify(x));for(let x of a[k]||[]){let i=left.indexOf(JSON.stringify(x));if(i<0)out.push(show(x));else left.splice(i,1)}}
@@ -430,6 +470,7 @@ async function relink(){
 function disconnect(){if(confirm(t('إيقاف المزامنة على هذا الجهاز؟ البيانات تفضل محفوظة عليه.','Stop syncing on this device? Data stays on it.'))){cloud.forget();needLogin=false;clash=null;statusText='';render()}}
 function configPanel(){
 return line(t('المزامنة','Sync'),btn(enabled()?t('تغيير الربط','Change link'):t('ربط المزامنة','Link sync'),'relink()')+(enabled()?' '+btn(t('إيقاف','Stop'),'disconnect()'):''))+
+(face.possible()?line(t('الفتح بـ Face ID','Open with Face ID'),face.on()?btn(t('إيقاف','Stop'),'faceOff()'):btn(t('تفعيل','Turn on'),'faceSetup()')):'')+
 '<p id=syncMsg class=good>'+esc(statusText)+'</p>'+(enabled()?'<small dir=ltr>Dropbox · Apps/KH Finance</small>'+line(t('تحديث','Refresh'),btn('↻','syncNow(true)')):'')+(desktop?line(t('نسخ مشفرة محلية · آخر 50 تغيير','Local encrypted backups · last 50 changes'),btn(t('استعادة','Restore'),'restore()')):
 (localStorage.getItem('kfPersonal.previous')?line(t('النسخة قبل آخر حفظ','Version before last save'),btn(t('استعادة','Restore'),'restore(-1)')):'')+kept().map((k,i)=>line(t('نسخة من تعارض ','Conflict copy ')+'<bdi dir=ltr>'+esc(new Date(k.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))+'</bdi>',btn(t('استعادة','Restore'),'restore('+i+')'))).join(''))
 }
@@ -442,19 +483,25 @@ function login(found=null){
  raw=readLocal()||found||''
  if(!raw&&found===null&&!desktop)return linkPage()
  let create=!raw
- page('<h2>'+(create?'إنشاء كلمة مرور لبياناتك':'فتح الخزنة')+'</h2>'+(create&&found===''?'<p class=gold>الربط تم، ومفيش خزنة متزامنة حتى الآن. لو بياناتك على جهاز تاني، اربطه هو الأول.</p><br>':'')+'<form><label>كلمة المرور · Password<input type=password required minlength=12 autocomplete=off></label>'+(create?'<label>تأكيد كلمة المرور<input type=password required minlength=12 autocomplete=off></label><p>استخدم 12 حرفًا على الأقل واحتفظ بكلمة المرور. لا يمكن استرجاعها من التطبيق.</p>':'')+'<button class=primary>'+(create?'إنشاء خزنة فارغة':'فتح · Unlock')+'</button></form><p id=warning class=bad></p>'+(create?btn('عندي خزنة متزامنة','linkPage()'):''))
- $('app').querySelector('form').onsubmit=async e=>{
- e.preventDefault();let p=e.target.querySelectorAll('input');if(create&&p[0].value!=p[1].value){$('warning').textContent='كلمتا المرور غير متطابقتين';return}
- try{
- e.target.querySelector('button').disabled=true
- salt=create?random(16):bytes(JSON.parse(raw).salt)
- let k=await derive(p[0].value,salt)
+ const open=async k=>{
  s=create?fresh():await decrypt(raw,k)
  if(!create&&!readLocal()){let x=raw;raw='';writeLocal(x)}
  secret=k
  await cloud.unlocked()
  $('app').style.margin='';document.querySelector('aside').hidden=false;lastUse=Date.now()
  if(create)await save();else{render();syncNow()}
+ }
+ page('<h2>'+(create?'إنشاء كلمة مرور لبياناتك':'فتح الخزنة')+'</h2>'+(create&&found===''?'<p class=gold>الربط تم، ومفيش خزنة متزامنة حتى الآن. لو بياناتك على جهاز تاني، اربطه هو الأول.</p><br>':'')+(!create&&face.possible()&&face.ready()?'<button class=primary id=face>فتح بـ Face ID</button><br><br>':'')+'<form><label>كلمة المرور · Password<input type=password required minlength=12 autocomplete=off></label>'+(create?'<label>تأكيد كلمة المرور<input type=password required minlength=12 autocomplete=off></label><p>استخدم 12 حرفًا على الأقل واحتفظ بكلمة المرور. لا يمكن استرجاعها من التطبيق.</p>':'')+'<button class=primary>'+(create?'إنشاء خزنة فارغة':'فتح · Unlock')+'</button></form><p id=warning class=bad></p>'+(create?btn('عندي خزنة متزامنة','linkPage()'):''))
+ if($('face'))$('face').onclick=async()=>{
+ $('face').disabled=true;$('warning').textContent=''
+ try{let k=await face.key();salt=bytes(JSON.parse(raw).salt);await open(k)}catch{if($('face')){$('face').disabled=false;$('warning').textContent='Face ID ما اكتملش. حاول تاني أو اكتب كلمة المرور.'}}
+ }
+ $('app').querySelector('form').onsubmit=async e=>{
+ e.preventDefault();let p=e.target.querySelectorAll('input');if(create&&p[0].value!=p[1].value){$('warning').textContent='كلمتا المرور غير متطابقتين';return}
+ try{
+ e.target.querySelector('button').disabled=true
+ salt=create?random(16):bytes(JSON.parse(raw).salt)
+ await open(await derive(p[0].value,salt))
  }catch(err){if($('warning')){$('warning').textContent=create?'تعذر إنشاء الخزنة. تحقق من صلاحية الكتابة والمساحة.':'تحقق من كلمة المرور وملف الخزنة.';e.target.querySelector('button').disabled=false}}
  }}
 async function linkPage(){
