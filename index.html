@@ -1,0 +1,475 @@
+<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://login.microsoftonline.com https://graph.microsoft.com https://*.1drv.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.sharepoint.com"><title>KH Finance</title><meta name=referrer content=no-referrer><meta name=robots content=noindex><meta name=theme-color content="#090f1b"><meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content="KH Finance"><link rel=manifest href=manifest.webmanifest><link rel=icon href=icon-192.png><link rel=apple-touch-icon href=icon-180.png>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090f1b;color:#edf4ff;font:15px/1.65 'Segoe UI',Tahoma,sans-serif;--g:#41e0ae;--b:#243349;color-scheme:dark}aside{position:fixed;inset-block:0;inset-inline-start:0;background:#101a2b;width:222px;padding:23px 15px;border-inline-end:1px solid var(--b);overflow:auto}main{margin-inline-start:222px;padding:24px 3vw 60px;max-width:1550px}header,.flex,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.logo{font:bold 23px Segoe UI;display:flex;align-items:center;justify-content:center;gap:10px;margin:5px 0 32px}.logo b{background:var(--g);color:#082e2b;border-radius:12px;padding:5px 11px}button,input,select{font:inherit;color:inherit;padding:9px 15px;border-radius:11px;border:1px solid var(--b);background:#162338;cursor:pointer}button:hover{border-color:var(--g);color:var(--g)}nav button{background:none;border-color:transparent;width:100%;display:flex;gap:14px;align-items:center;margin:4px 0;color:#aebfd4;text-align:start}nav span{width:22px;text-align:center;font:21px Segoe UI Symbol}.active{color:var(--g);background:#103633;font-weight:600}.primary,.primary:hover{background:var(--g);color:#052e27;font-weight:700}.muted,small,label{color:#97aac3}small{font-size:13px}h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:18px;margin-bottom:12px}header{margin-bottom:24px}.grid,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}.pair{grid-template-columns:1.45fr 1fr}.card,dialog{background:#131f32;border:1px solid var(--b);border-radius:19px;padding:21px;min-width:0}.hero{background:linear-gradient(125deg,#103e40,#12293b);border-color:#20534e}.number{font-size:clamp(22px,2.4vw,36px);font-weight:650;letter-spacing:-.5px;line-height:1.5}.good{color:var(--g)}.bad{color:#ff9393}.gold{color:#f7c868}.line{padding:13px 0;border-bottom:1px solid var(--b)}.line:last-child{border:0}.tag{font-size:13px;color:var(--g);background:#133638;border-radius:20px;padding:5px 12px}.bar{background:#25364b;height:10px;border-radius:20px;overflow:hidden;margin:18px 0}.bar div{height:100%;background:var(--g)}.ring{width:132px;aspect-ratio:1;border-radius:100%;display:grid;place-items:center;margin:auto}.ring b{background:#131f32;border-radius:100%;width:102px;aspect-ratio:1;display:grid;place-items:center}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}dialog{width:min(440px,96vw);color:inherit}dialog::backdrop{background:#030912cf}input,select{width:100%;margin:5px 0 14px;background:#0c1626;cursor:auto}input[type=date],input[type=time]{direction:ltr}summary{cursor:pointer;padding:14px 0}details{border-bottom:1px solid var(--b)}.clock{font:600 30px Consolas;letter-spacing:2px}footer{margin-top:25px;font-size:13px;color:#90a5bf}bdi{font-variant-numeric:tabular-nums}button{transition:.15s}button:disabled{opacity:.4}#error{color:#ff9393}
+@media(max-width:1000px){.pair{grid-template-columns:1fr}aside{width:188px;padding:15px 6px}main{margin-inline-start:188px}}@media(max-width:700px){aside{inset:auto 0 0 0;width:auto;padding:5px 6px calc(5px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--b);z-index:2}.logo{margin:0 0 10px}aside .logo{display:none}nav{display:flex;overflow-x:auto;scrollbar-width:none}nav button{flex:0 0 auto;flex-direction:column;gap:0;width:auto;min-width:74px;margin:0;padding:5px 8px;font-size:12px;white-space:nowrap}aside footer{margin:3px 0 0;font-size:12px;text-align:center}main{margin:0;padding:15px 14px calc(130px + env(safe-area-inset-bottom))}.grid{grid-template-columns:1fr}.card{padding:16px}input,select{font-size:16px}}
+</style>
+<aside><div class=logo dir=ltr><b>KH</b>Finance</div><nav id=nav></nav><footer id=status></footer></aside><main id=app></main><dialog id=modal></dialog>
+<script>
+const $=id=>document.getElementById(id),key='KF.demo.5',day=(d=new Date)=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+function pad(n){return String(n).padStart(2,'0')}
+let s=null,page=0,month=day().slice(0,7)
+const t=(a,b)=>s?.en?b:a,esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),num=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:2}),money=x=>'<bdi>'+num(x)+'</bdi> <small>'+t('ج.م','EGP')+'</small>',dur=n=>'<bdi dir=ltr>'+pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60)+(n%60?':'+pad(n%60):'')+'</bdi>',sum=(a,f)=>a.reduce((v,r)=>v+f(r),0),cost=r=>r.sec*r.rate/3600,btn=(name,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+name+'</button>',box=(body,c='')=>'<section class="card '+c+'">'+body+'</section>',line=(a,b)=>'<div class=line><div>'+a+'</div><div>'+b+'</div></div>',metric=(a,b,c='')=>box('<div class=muted>'+a+'</div><div class="number '+c+'">'+money(b)+'</div>'),grid=(a,c='grid')=>'<div class='+c+'>'+a+'</div>',names=()=>t(['نظرة عامة','الحسابات','الدخل','سجل العمل','الأمانات','الديون والسلف','الذهب','الميزانية','التقارير','الإعدادات'],['Overview','Accounts','Income','Work log','Trust funds','Debts & loans','Gold','Budget','Reports','Settings'])
+function fund(){return s.items.find(r=>r[5]=='fund')||[4,'',0]}
+function round(v){return Math.round(v*100)/100}
+function outstanding(id){return round(sum(s.moves,r=>r.id===id?r.v:0))}
+function person(id){return id===0?t('أنا','Me'):esc(s.people[id])}
+function borrower(id){
+ let a=s.moves.filter(r=>r.id===id),bal=outstanding(id),issued=sum(a,r=>Math.max(0,r.v))
+ return box('<div class=flex><b>'+person(id)+'</b><span class="'+(bal?'gold':'tag')+'">'+(bal?t('متبقي ','Due ')+money(bal):t('خالص ✓','Settled ✓'))+'</span></div>'+line(t('إجمالي السلف','Borrowed'),money(issued))+line(t('إجمالي السداد','Repaid'),money(round(issued-bal)))+'<div class=row>'+ (bal?btn(t('تسجيل سداد','Repay'),'move('+id+',true)','primary'):'')+btn(t('＋ سلفة','＋ Loan'),'move('+id+')')+'</div><details><summary>'+t('كشف الحركات','History')+' · '+a.length+'</summary>'+a.reverse().map(r=>line((r.opening?t('رصيد افتتاحي','Opening balance'):r.v>0?t('سلفة','Loan'):t('سداد','Payment'))+'<br><small>'+esc(r.date)+' '+esc(r.note||'')+' '+esc(r.bank||'')+'</small>',money(Math.abs(r.v)))).join('')+'</details>')
+}
+function ledger(){
+ let out=sum(s.moves,r=>r.v)
+ return box('<div class=flex><h2>'+t('أمانة ','Trust · ')+esc(fund()[1])+'</h2>'+btn(t('＋ شخص جديد','＋ New person'),'move(-1)','primary')+'</div><small>'+t('إجمالي حق صاحب الأمانة','Total belonging to trust owner')+'</small><div class=number>'+money(fund()[2]+out)+'</div>'+line(t('المتاح من الأمانة','Available trust cash'),money(fund()[2]))+line(t('المتبقي عند الأشخاص','Outstanding loans'),money(out))+'<small>'+t('السداد بيرجع الفلوس للأمانة. سلفتك تظهر ضمن ديونك الشخصية.','Payments restore trust cash. Personal loans count as your debt.')+'</small>','hero')+'<br>'+grid(s.people.map((_,i)=>borrower(i)).join(''))
+}
+function move(id,pay=false){
+ let own=id===0,cap=pay?outstanding(id):fund()[2]
+ let accounts=s.items.map((r,i)=>r[0]==1?'<option value="'+i+'">'+bankName(r)+' · '+num(r[2])+'</option>':'').join('')
+ form((pay?t('سداد','Repayment'):t('سلفة من الأمانة','Trust loan'))+(id<0?'':' · '+person(id)),(id<0?field('who',t('اسم الشخص','Borrower')):'')+'<p class=good>'+t('الحد الأقصى ','Maximum ')+money(cap)+'</p>'+amount('v',t('المبلغ','Amount'),pay?cap:'')+(own?'<p><small>'+t('تحويل بين نصيبك ونصيب صاحب الأمانة داخل أرصدتك. إجمالي الحسابات ثابت.','Transfer between your share and the trust owner’s. Account totals stay unchanged.')+'</small></p>':'<label>'+t(pay?'حساب استلام السداد':'حساب صرف السلفة',pay?'Deposit to':'Withdraw from')+'<select name=bank required>'+accounts+'</select></label>')+field('note',t('ملاحظة اختيارية','Optional note'),'','text',''),v=>{
+ let n=+v.v,name=(v.who||'').trim()
+ if(!Number.isFinite(n)||n<=0||n>cap||round(n)!==n)return t('راجع المبلغ والحد الأقصى','Check amount and limit')
+ if(id<0&&(!name||s.people.some(x=>x.toLowerCase()==name.toLowerCase())||['أنا','انا'].includes(name.toLowerCase())))return t('استخدم بطاقة الشخص الموجود أو أدخل اسمًا جديدًا','Use existing card or enter a new name')
+ let delta=pay?-n:n,bank=s.items[v.bank]
+ if(!own&&(!bank||bank[2]<delta))return t('رصيد الحساب غير كافٍ','Insufficient account balance')
+ if(own&&pay&&round((shared()?.[2]||0)-fund()[2])<n)return t('نصيبك في المشترك غير كافٍ للسداد','Insufficient personal cash')
+ if(id<0)id=s.people.push(name)-1
+ if(!own)bank[2]=round(bank[2]-delta)
+ fund()[2]=round(fund()[2]-delta)
+ s.moves.push({id,v:delta,date:day(),note:v.note,bank:bank?.[1]})
+ })
+}
+function go(n){page=n;render();scrollTo(0,0);document.querySelector('nav .active').scrollIntoView({block:'nearest',inline:'nearest'})}
+function switchLanguage(){s.en=!s.en;save()}
+const karats=[24,22,21,18],types=()=>t(['مشغولات','سبيكة','جنيه ذهب','نصف جنيه ذهب','ربع جنيه ذهب','أخرى'],['Jewellery','Bar','Pound','Half pound','Quarter pound','Other'])
+function product(i,w){return i==1&&w>0?'b'+Number(w):i>=2&&i<=4?'c'+i:''}
+function sku(r){return product(r[5]?.type,r[3])}
+function prodName(p){return p.startsWith('b')?types()[1]+' '+p.slice(1)+t(' جم',' g'):types()[+p.slice(1)]}
+function goldValue(r){return !r[5]?r[3]*r[4]:r[5].linked?r[3]*s.rates[r[5].k]:s.quotes?.[sku(r)]??r[4]}
+function quoteKeys(){return [...new Set(['c2','c3','c4','b1','b10',...Object.keys(s.quotes||{}),...s.items.filter(r=>r[0]==6).map(sku).filter(Boolean)])]}
+function quotesView(rows){
+return box('<div class=flex><h2>'+t('قيمة القطعة بالجنيه','Price per piece')+'</h2>'+btn(t('＋ وزن سبيكة','＋ Bar weight'),'setQuote()')+'</div><div class=row>'+quoteKeys().map((p,i)=>{
+let list=rows.filter(r=>sku(r)==p),profit=sum(list,r=>goldValue(r)-r[2])
+return btn('<small>'+prodName(p)+'</small><br><b class=gold>'+(s.quotes?.[p]?money(s.quotes[p]):t('＋ سعر','＋ Price'))+'</b>'+(list.length?'<br><small>'+list.length+' ×　'+(profit>=0?'+':'')+money(profit)+'</small>':''),'setQuote('+i+')')
+}).join('')+'</div><small>'+t('اضغط على النوع لتغيير سعر البيع لكل القطع المماثلة. الأرقام أسفل السعر هي العدد وإجمالي الربح أو الخسارة.','Click a type to revalue all matching pieces. Below each price are quantity and combined gain or loss.')+'</small>')}
+function setQuote(i){
+ let p=quoteKeys()[i]
+ form(p?prodName(p):types()[1],(p?'':amount('weight',t('وزن السبيكة بالجرام','Bar weight in grams'),''))+amount('price',t('قيمة قطعة واحدة بالجنيه','Price per piece in EGP'),s.quotes?.[p]||'')+'<small>'+t('تحديث السعر لا يضيف قطعة ولا يغيّر تكلفة الشراء.','Updating a price neither buys an item nor changes its cost.')+'</small>',v=>{
+ let code=p||product(1,+v.weight)
+ if(!code||!(+v.price>0))return t('راجع الوزن والسعر','Check weight and price')
+ s.quotes??={};s.quotes[code]=+v.price
+ })
+}
+function purchases(rows){
+ let list=rows.filter(sku).sort((a,b)=>(a[5].date||'9999').localeCompare(b[5].date||'9999'))
+ if(!list.length)return ''
+ return '<br>'+box('<h2>'+t('الربح من أول شراء','Gain since first purchase')+'</h2>'+[...new Set(list.map(sku))].map(p=>{
+ let a=list.filter(r=>sku(r)==p),first=a[0],cost=sum(a,r=>r[2]),v=sum(a,goldValue)
+ return '<details><summary>'+prodName(p)+' · '+a.length+'　'+t('إجمالي الفرق ','Total gain ')+money(v-cost)+'</summary>'+line(t('أول شراء مسجل ','First recorded purchase ')+esc(first[5].date||''),money(first[2]))+line(t('التغير عن أول قطعة','Change vs first piece'),money(goldValue(first)-first[2]))+line(t('تكلفة كل القطع','Combined cost'),money(cost))+line(t('القيمة الحالية','Current value'),money(v))+'</details>'
+ }).join(''))
+}
+function goldPage(rows,value,cost){
+ let gain=value-cost
+ let head=grid(metric(t('القيمة الحالية','Market value'),value,'gold')+metric(t('الربح أو الخسارة','Gain / loss')+(cost?' · '+num(gain/cost*100)+'%':''),gain,gain<0?'bad':'good'))
+ let rates=box('<div class=flex><h2>'+t('سعر جرام المشغولات','Jewellery prices per gram')+'</h2>'+btn(t('تحديث الأسعار','Update rates'),'editRates()','primary')+'</div><div class=row>'+karats.map(k=>btn('<small>'+t('عيار ','K ')+k+'</small><br>'+(s.rates?.[k]?money(s.rates[k]):'＋'),'editRates('+k+')')).join('')+'</div><small>'+t('السعر يطبّق على القطع المرتبطة بالعيار فقط. عدّل سعر أي قطعة مستقلة من صفها.','Rates affect linked jewellery only. Edit fixed prices on individual items.')+'</small>')
+ let items=rows.map(r=>{
+ let m=r[5],j=s.items.indexOf(r),v=goldValue(r)
+ return line('<b>'+esc(r[1])+'</b>　<span class=gold>'+(m?types()[m.type]+' · '+m.k+'K · '+esc(m.brand)+' · '+esc(m.date||''):t('حدّد النوع والعيار','Set type and karat'))+'</span><br><small>'+(r[3]?r[3]+' g · ':t('الوزن غير معروف · ','Weight pending · '))+(m?.linked?money(s.rates[m.k])+t(' للجرام',' / g'):m?(sku(r)&&s.quotes?.[sku(r)]?t('سعر النوع','Linked price'):m.type?t('سعر مستقل للقطعة','Fixed item price'):t('قيمة مؤقتة','Temporary value')):t('تقييم سابق','Legacy value'))+' · '+t('الشراء ','Cost ')+money(r[2])+'</small>','<b>'+money(v)+'</b>　<span class="'+(v<r[2]?'bad':'good')+'">'+(v>=r[2]?'+':'')+money(v-r[2])+'</span>　'+btn(t('تعديل','Edit'),'goldEdit('+j+')'))
+ }).join('')
+ return head+rates+'<br>'+quotesView(rows)+purchases(rows)+'<br>'+box('<div class=flex><h2>'+t('مقتنياتي','My gold')+'</h2>'+btn(t('＋ إضافة قطعة','＋ Add item'),'goldEdit()','primary')+'</div>'+items+line(t('إجمالي تكلفة الشراء','Total cost'),money(cost)))+'<br>'+box('<div class=flex><h2>'+t('التقييمات السابقة','Valuation history')+'</h2>'+btn(t('حفظ تقييم بتاريخ','Save dated valuation'),'snapshotGold()')+'</div>'+(s.historyGold||[]).map(x=>'<details><summary>'+esc(x.date)+'　'+money(x.value)+' · '+t('الفرق ','Gain ')+money(x.value-x.cost)+'</summary>'+x.rows.map(r=>line(esc(r.name),money(r.value))).join('')+'</details>').join(''))
+}
+function editRates(k=18){
+ form(t('سعر الجرام بالجنيه','EGP per gram'),karats.map(n=>amount('k'+n,t('عيار ','K ')+n,s.rates?.[n]||'').replace('required','')).join(''),v=>{
+ let rates={}
+ for(let n of karats){let x=+v['k'+n];if(x>0)rates[n]=x;else if(s.items.some(r=>r[0]==6&&r[5]?.linked&&r[5].k==n))return t('مطلوب سعر عيار ','Missing rate for ')+n}
+ s.rates=rates
+ })
+ $('modal').querySelector('[name=k'+k+']').focus()
+}
+function goldEdit(j=-1){
+ let r=s.items[j],m=r?.[5],opts=(arr,val)=>arr.map(([x,y])=>'<option value="'+x+'" '+(x==val?'selected':'')+'>'+y+'</option>').join('')
+ form(t('بيانات القطعة','Item details'),'<label>'+t('النوع','Type')+'<select name=kind onchange="goldMode(true)">'+opts(types().map((v,i)=>[i,v]),m?.type||0)+'</select></label>'+field('title',t('اسم القطعة','Item name'),r?.[1]||'')+field('purchase',t('تاريخ الشراء','Purchase date'),m?.date||day(),'date')+field('brand',t('الماركة (اختياري)','Brand (optional)'),m?.brand||'','text','')+'<div class=grid><label>'+t('العيار','Karat')+'<select name=k onchange="goldMode()">'+opts(karats.map(k=>[k,k]),m?.k||18)+'</select></label>'+amount('weight',t('الوزن بالجرام','Grams'),r?.[3]||'').replace('required','oninput="goldMode()"')+'</div>'+amount('cost',t('تكلفة الشراء كاملة','Total purchase cost'),r?.[2]??'')+'<div id=unit>'+amount('unit',t('قيمة القطعة بالكامل حاليًا','Current whole item value'),r?round(goldValue(r)):'')+'</div><div id=rateHint></div>',v=>{
+ let linked=v.kind==0&&+v.weight>0,k=+v.k
+ let code=product(+v.kind,+v.weight),q=s.quotes?.[code]
+ if(v.kind==1&&!code)return t('أدخل وزن السبيكة','Enter bar weight')
+ if(!v.title.trim()||(!linked&&!q&&!(+v.unit>0))||(linked&&!s.rates?.[k]&&!(+v.newRate>0)))return t('راجع الاسم والوزن والسعر','Check name, weight and price')
+ if(linked&&!s.rates?.[k]){s.rates??={};s.rates[k]=+v.newRate}
+ if(code&&!q){s.quotes??={};s.quotes[code]=+v.unit}
+ s.items[j<0?s.items.length:j]=[6,v.title.trim(),+v.cost,+v.weight,linked?0:q||+v.unit,{type:+v.kind,k,linked,brand:v.brand,date:v.purchase}]
+ },j<0?null:()=>s.items.splice(j,1))
+ goldMode()
+}
+function goldMode(change=false){
+ let e=$('modal').querySelector('form').elements,i=+e.kind.value
+ if(change){e.k.value=i==1?24:i>=2&&i<=4?21:18;if(!e.weight.value||e.weight.dataset.auto==e.weight.value){e.weight.value=({2:8,3:4,4:2})[i]||'';e.weight.dataset.auto=e.weight.value}}
+ let linked=!i&&+e.weight.value>0,rate=s.rates?.[e.k.value]
+ let p=product(i,+e.weight.value),q=s.quotes?.[p]
+ $('unit').hidden=e.unit.disabled=linked||!!q
+ if(q){$('rateHint').innerHTML=line(prodName(p),money(q));return}
+ if(p){$('rateHint').innerHTML='<small>'+t('تُستخدم هذه القيمة لكل القطع من نفس النوع.','This price applies to matching pieces.')+'</small>';return}
+ if(linked&&!rate&&e.newRate&&$('rateHint').dataset.k===e.k.value)return
+ $('rateHint').dataset.k=e.k.value
+ $('rateHint').innerHTML=!linked?(i?'':'<small>'+t('سيب الوزن فاضي وسجّل قيمة مؤقتة لحد ما تعرف الوزن.','Enter a temporary value until weight is known.')+'</small>'):rate?line(t('سعر الجرام','Rate'),money(rate)):amount('newRate',t('سعر الجرام لهذا العيار','Rate for this karat'),'')
+}
+function snapshotGold(){
+ form(t('حفظ تقييم','Save valuation'),field('date',t('تاريخ التقييم','Valuation date'),day(),'date'),v=>{
+ let rows=s.items.filter(r=>r[0]==6).map(r=>({name:r[1],cost:r[2],value:goldValue(r)}))
+ s.historyGold??=[];s.historyGold.unshift({date:v.date,rows,value:sum(rows,r=>r.value),cost:sum(rows,r=>r.cost)})
+ })
+}
+function isSaving(r){return r[0]===1&&r[7]==='saving'}
+function savingsName(){return t('المدخرات','Savings')}
+function bankName(r){return esc(r[1])}
+function shared(){return s.items.find(r=>r[0]===1&&r[7]==='shared')}
+function fresh(){
+ return {en:false,items:[],moves:[],people:[],logs:[],payments:[],bankHistory:[],rates:{},quotes:{},historyGold:[],paid:0,opening:0,baseHours:0,rate:0,budget:0,start:0,clock:0}
+}
+function account(j=-1,kind='cash'){
+ let b=s.items[j],role=b?.[7]||kind,hasTrust=role==='shared'&&!!b
+ let choices=[['cash',t('حساب متاح للصرف','Spending account')],['saving',t('تحويش','Savings')],['shared',t('حساب مشترك','Shared account')]]
+ let options=choices.filter(([k])=>k!=='shared'||!shared()||hasTrust).map(([k,l])=>'<option value="'+k+'" '+(role===k?'selected':'')+'>'+l+'</option>').join('')
+ form(t('بيانات الحساب','Account details'),field('title',t('اسم الحساب','Account name'),b?.[1]||'')+'<label>'+t('نوع الحساب','Account type')+'<select name=role onchange="trustFields()" '+(hasTrust?'disabled':'')+'>'+options+'</select></label>'+amount('value',t('الرصيد الإجمالي','Total balance'),b?.[2]??'')+'<div id=trustInfo>'+field('owner',t('صاحب الأمانة','Trust owner'),hasTrust?fund()[1]:'','text','')+amount('held',t('نصيب صاحب الأمانة داخل الرصيد','Trust share within this balance'),hasTrust?fund()[2]:0)+'</div>',v=>{
+ let mode=hasTrust?'shared':v.role,n=+v.value,held=+v.held
+ if(!v.title.trim()||round(n)!==n)return t('راجع الاسم والرصيد','Check name and balance')
+ if(mode==='shared'){
+ if(!v.owner.trim()||held>n||held<0||round(held)!==held)return t('راجع اسم صاحب الأمانة ونصيبه','Check owner and share')
+ if(!hasTrust){s.people=[''];s.items.push([4,v.owner.trim(),held,0,0,'fund'])}
+ else{fund()[1]=v.owner.trim();fund()[2]=held}
+ }
+ s.items[j<0?s.items.length:j]=[1,v.title.trim(),n,0,0,null,b?.[6]||null,mode]
+ },!b||b[6]||hasTrust?null:()=>s.items.splice(j,1))
+ trustFields()
+}
+function trustFields(){
+ let f=$('modal').querySelector('form').elements,active=f.role.value==='shared'
+ $('trustInfo').hidden=!active;f.owner.disabled=f.held.disabled=!active
+}
+function promptShared(){return box('<h2>'+t('الأمانة داخل حساب مشترك','Trust in a shared account')+'</h2>'+btn(t('＋ إضافة حساب مشترك','＋ Add shared account'),"account(-1,'shared')",'primary'))}
+
+function render(){
+document.documentElement.dir=s.en?'ltr':'rtl';document.documentElement.lang=s.en?'en':'ar'
+$('nav').innerHTML=names().map((n,i)=>btn('<span>'+['◫','▣','↙','◷','◇','⇄','△','◎','▤','⚙'][i]+'</span>'+n,'go('+i+')',page==i?'active':'')).join('')
+$('status').innerHTML='<center class=good>● '+esc(statusText||t('محفوظ محليًا','Local vault'))+'</center>'
+const rows=i=>s.items.filter(r=>r[0]==i&&(i!=7||!r[5]||r[5].startsWith(day().slice(0,7)))),total=i=>sum(rows(i),r=>r[2])-(i==5?outstanding(0):0),savings=round(sum(rows(1).filter(isSaving),r=>r[2])),cash=round(total(1)-total(4)-savings),other=round(total(1)-total(4)-cash-savings),gold=sum(rows(6),goldValue),spent=total(7),earned=round(s.opening+sum(s.logs,cost)-s.baseHours),due=earned-s.paid,net=round(total(1)-total(4))+gold+total(5)+due,percent=s.budget?Math.round(spent/s.budget*100):0,today=s.logs.filter(r=>r.date==day()),secs=a=>sum(a,r=>r.sec)
+let h='<header><div><h1>'+names()[page]+'</h1><small>'+new Date().toLocaleDateString(s.en?'en-GB':'ar-EG-u-nu-latn',{dateStyle:'long'})+'</small></div><div class=row><span class=tag>'+t('خزنة مشفّرة','Encrypted vault')+'</span>'+btn(t('English','العربية'),'switchLanguage()')+btn(t('قفل','Lock'),'lock()')+'</div></header>'+notices()
+const add=btn(t('＋ إضافة فترة','＋ Add session'),'session()','primary'),budget=!s.budget?box('<h2>'+names()[7]+'</h2>'+btn(t('تحديد الميزانية','Set budget'),'setting(1)','primary')):box('<div class=flex><h2>'+names()[7]+'</h2><b class=good>'+percent+'%</b></div>'+money(spent)+' / '+money(s.budget)+'<div class=bar><div style="width:'+Math.min(100,percent)+'%;background:'+(percent>100?'#fb8585':'')+'"></div></div>'+line(t('المتبقي','Remaining'),money(s.budget-spent))),work=box('<div class=flex><h2>'+t('شغل النهارده','Today’s work')+'</h2>'+add+'</div><div class="number good">'+dur(secs(today))+'</div>'+line(t('عدد الفترات','Sessions')+'  '+today.length,money(sum(today,cost)))+btn(t('فتح سجل العمل','Open work log'),'go(3)'))
+const report=box('<h2>'+t('تفاصيل صافي الثروة','Net worth breakdown')+'</h2>'+line(t('الرصيد المتاح','Available cash'),money(cash))+line(savingsName(),money(savings))+(other?line(t('أرصدة أخرى بعد الأمانات','Other net balances'),money(other)):'')+line(names()[6],money(gold))+line(t('صافي السلف والديون','Loans less debt'),money(total(5)))+line(t('مستحقات العمل','Outstanding work'),money(due))+line(t('صافي الثروة','Net worth'),money(net)))
+if(page==0){
+if(!s.items.length&&!s.logs.length)h+=box('<h2>'+t('ابدأ بإضافة حسابك الأول','Add your first account')+'</h2><div class=row>'+btn(t('＋ حساب','＋ Account'),'account()','primary')+btn(t('＋ تحويش','＋ Savings'),"account(-1,'saving')")+btn(t('＋ حساب مشترك','＋ Shared account'),"account(-1,'shared')")+'</div>','hero')+'<br>'
+let pct=Math.round(gold/Math.max(1,gold+Math.max(0,cash))*100)
+h+=grid(box('<div class=flex><div>'+t('صافي الثروة','Net worth')+'<div class=number>'+money(net)+'</div></div>'+btn(t('التفاصيل','Details'),'go(8)')+'</div>'+line(t('الرصيد المتاح','Available cash'),money(cash))+line(savingsName(),money(savings))+line(t('مستحقات العمل','Outstanding work'),money(due)),'hero')+box('<h2>'+t('الذهب والسيولة المتاحة','Gold and available cash')+'</h2><div class=flex><div class=ring style="background:conic-gradient(#f7c868 '+pct+'%,#41e0ae 0)"><b>'+pct+'%</b></div><div style="flex:1">'+line('<span class=gold>● '+names()[6]+'</span>',money(gold))+line('<span class=good>● '+t('سيولة','Cash')+'</span>',money(cash))+'</div></div>'),'pair')+grid(work+budget)+box('<div class=row>'+[1,2,7,5,6].map(i=>btn('＋ '+t(['','حساب','دخل','','','دين أو سلفة','ذهب','مصروف'][i],names()[i]),'edit('+i+')')).join('')+'</div>')
+}
+if(page==3){
+h+=box('<small>'+t('حدّد سعر الساعة في الإعدادات أو أدخله لكل فترة عمل.','Set the hourly rate in Settings or per session.')+'</small>'+line(t('تسويات','Adjustments'),btn(t('تسجيل فرق','Record adjustment'),'adjustWork()'))+btn(t('طباعة كشف الشهر فقط','Print monthly work log'),'workPrint()'))+'<br>';let logs=s.logs.filter(r=>r.date.startsWith(month)),dates=[...new Set(logs.map(r=>r.date))].sort().reverse()
+h+=box('<div class=flex><div><small>'+t('مؤقت الجلسة','Session timer')+'</small><div id=clock class=clock dir=ltr></div></div><div class=row>'+btn(s.start?t('إيقاف مؤقت','Pause'):t('▶ تشغيل','▶ Start'),'toggleTimer()')+btn(t('حفظ الوقت','Save time'),'finishTimer()')+add+'</div></div>','hero')+'<br>'+grid(metric(t('إجمالي المستحق لكل الشهور','All unpaid work'),due,'good')+box(line(t('المقبوض','Received'),money(s.paid))+btn(t('تسجيل دفعة','Record payment'),'payment()')))+(s.payments.length?box('<details><summary>'+t('سجل الدفعات والتسويات','Payment history')+'</summary>'+s.payments.map(v=>line(esc(v.date)+' '+esc(v.note||''),money(v.amount))).join('')+'</details>'):'')+'<input aria-label="Month" type=month value="'+month+'" onchange="month=this.value;render()">'+box('<div class=flex><h2>'+t('ساعات الشهر','Monthly hours')+' · '+dur(secs(logs))+'</h2><b class=good>'+money(sum(logs,cost))+'</b></div>'+(dates.map(d=>{
+let a=logs.filter(r=>r.date==d)
+return '<details><summary><bdi>'+d+'</bdi>　 '+dur(secs(a))+'　 '+money(sum(a,cost))+'　<small>× '+a.length+'</small></summary>'+a.map(r=>line(dur(r.sec)+' · '+esc(r.note)+'<br>'+money(cost(r)),btn(t('تعديل','Edit'),'session('+s.logs.indexOf(r)+')'))).join('')+btn(t('＋ فترة لنفس اليوم','＋ Same day'),"session(-1,'"+d+"')")+'</details>'}).join('')||t('أضف أول فترة عمل للشهر ده.','Add your first session this month.')))+ '<p id=error></p>'
+}else if(page==8)h+=report+'<br>'+grid(metric(t('الدخل المسجل مع الدفعات','Income including payments'),total(2)+s.paid)+metric(t('المصروفات المسجلة','Expenses'),spent))+btn(t('طباعة / حفظ PDF','Print / Save PDF'),'window.print()')
+else if(page==9)h+=box(line(t('اللغة','Language'),btn(t('English','العربية'),'switchLanguage()'))+line(t('سعر الساعة للفترات الجديدة','Hourly rate for new sessions'),btn(money(s.rate),'setting(0)'))+line(names()[7],btn(money(s.budget),'setting(1)'))+configPanel())
+else if(page==2)h+=cashPage()
+else if(page==6)h+=goldPage(rows(6),gold,total(6))
+else if(page){
+let i=page
+if(i==1)h+=cashPanel()+rows(1).filter(isSaving).map(r=>box('<div class=flex><div><small>'+t('مدخرات منفصلة عن الرصيد المتاح','Outside available cash')+'</small><h2>'+bankName(r)+'</h2><div class="number gold">'+money(r[2])+'</div></div>'+btn(t('تعديل التحويش','Edit savings'),'account('+s.items.indexOf(r)+')')+'</div>')).join('')+'<br>'+box('<details><summary>'+t("سجل تغييرات الرصيد","Balance changes")+'</summary>'+(s.bankHistory||[]).map(x=>line(esc(x.date)+" · "+esc(x.label)+" · "+esc(x.name),money(x.v)+" ← "+money(x.after))).join("")+"</details>")+"<br>"
+if(i==4)h+=shared()?ledger():promptShared()
+if(i==5&&shared())h+=box(`<div class=flex><h2>${t("ديني لصاحب الأمانة","I owe trust owner")}</h2>${btn(t("كشف الأمانة","Trust ledger"),"go(4)")}</div>`+(outstanding(0)?borrower(0):`<span class=good>${t("تم السداد بالكامل ✓","Paid in full ✓")}</span>`))+`<br>`
+h+=(i==7?budget:i==6?grid(metric(t('التقييم','Value'),gold,'gold')+metric(t('فرق التقييم','Gain / loss'),gold-total(6))):metric(i==1?t('رصيدك بعد استبعاد الأمانات والمدخرات','Available after trusts and savings'):i==4?t('إجمالي الأمانات النقدية','All trust cash'):i==5?t('صافي السلف والديون','Net loans and debts'):names()[i],i==1?cash:total(i)+(i==2?s.paid:0)))+'<br>'+box('<div class=flex><h2>'+(i==4?t("أمانات أخرى","Other trusts"):i==5?t("ديون وسلف أخرى","Other loans"):names()[i])+'</h2>'+btn(t('＋ إضافة','＋ Add'),'edit('+i+')','primary')+'</div>'+rows(i).filter(r=>r!==fund()&&!isSaving(r)).map(r=>i===1&&r===shared()?line(t('نصيبي في الحساب المشترك','My share'),money(round(r[2]-fund()[2]))+'　'+btn(t('تعديل الحساب','Edit account'),'account('+s.items.indexOf(r)+')')):line(esc(r[1])+(i==6?' · '+r[3]+' g':''),money(i==6?r[3]*r[4]:r[2])+'　'+btn(t('تعديل','Edit'),'edit('+i+','+s.items.indexOf(r)+')'))).join('')+(i==2?line(t('دفعات العمل','Work payments'),money(s.paid)):''))
+}
+$('app').innerHTML=h+'<footer>'+t('الدخل والدفعات يضافوا لحساب الاستلام المختار. حدّث الرصيد يدويًا بعد الصرف. سداد الأمانة حركة مستقلة حتى لو صححت الدفعة.','Receipts update the selected account. Reconcile spending manually. Repayments remain separate when correcting receipts.')+'</footer>';tick()
+}
+const field=(name,label,v='',type='text',attr='required')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(v)+'" '+attr+'></label>',amount=(name,label,v)=>field(name,label,v,'number','required step=any min=0')
+function form(title,body,fn,del){
+let m=$('modal');m.innerHTML='<form><h2>'+title+'</h2>'+body+'<p id=msg class=bad></p><div class=row><button class=primary>'+t('حفظ','Save')+'</button><button type=button onclick="modal.close()">'+t('إلغاء','Cancel')+'</button>'+(del?'<button class=bad id=remove type=button>'+t('حذف','Delete')+'</button>':'')+'</div></form>'
+m.querySelector('form').onsubmit=e=>{e.preventDefault();let err=fn(Object.fromEntries(new FormData(e.target)));if(err){$('msg').textContent=err;return}m.close();save()}
+if(del)$('remove').onclick=()=>{if(confirm(t('تأكيد الحذف؟','Delete?'))){del();m.close();save()}}
+m.showModal()}
+function edit(i,j=-1){if(i==1)return account(j);if(i==2)return income(j);if(i==6)return goldEdit(j);let r=s.items[j]||[i,'','','','']
+form(names()[i],field('title',t('الاسم','Name'),r[1])+ (i==5?'<select name=sign><option value="-1">'+t('عليّ','I owe')+'</option><option value="1" '+(r[2]>0?'selected':'')+'>'+t('لي','Owed to me')+'</option></select>':'')+amount('value',i==6?t('تكلفة الشراء','Cost'):t('المبلغ','Amount'),j<0?'':Math.abs(r[2]))+(i==7?field('date',t('تاريخ المصروف','Expense date'),r[5]||day(),'date'):'')+(i==6?amount('weight',t('الوزن بالجرام','Grams'),r[3])+amount('price',t('سعر الجرام','Price per gram'),r[4]):''),v=>{s.items[j<0?s.items.length:j]=[i,v.title,v.value*(v.sign||1),+v.weight||0,+v.price||0,v.date||null,r[6]||null,r[7]||null]},j<0||i==1&&(r===shared()||r[6])?null:()=>s.items.splice(j,1))}
+function setting(i){let k=i?'budget':'rate';form(i?names()[7]:t('سعر الساعة','Hourly rate'),amount('v','EGP',s[k]),v=>{if(+v.v<=0)return '> 0';s[k]=+v.v})}
+function adjustWork(){form(t('تسوية مستحقات العمل','Work adjustment'),field('x',t('المبلغ بالزيادة أو النقص','Signed amount'),'','number','required step=0.01')+field('note',t('السبب','Reason')),v=>{s.opening=round(s.opening+Number(v.x));s.payments.push({date:day(),amount:-v.x,note:v.note})})}
+function workPrint(){let a=s.logs.filter(r=>r.date.startsWith(month));let root=document.createElement('section');root.innerHTML='<h1>Work log · '+esc(month)+'</h1><table style="width:100%"><tr><th>Date</th><th>Duration</th><th>EGP/h</th><th>EGP</th></tr>'+a.map(r=>'<tr align=center><td>'+esc(r.date)+'</td><td>'+dur(r.sec)+'</td><td>'+r.rate+'</td><td>'+num(cost(r))+'</td></tr>').join('')+'</table><b>Total: '+dur(sum(a,r=>r.sec))+' · EGP '+num(sum(a,cost))+'</b>';document.body.append(root);$('app').hidden=true;window.print();root.remove();$('app').hidden=false}
+function accountRef(id){return id&&s.items.find(r=>r[0]==1&&r[6]===id)}
+function acctId(b){return b[6]||=crypto.randomUUID()}
+function activity(label,v,b){s.bankHistory??=[];s.bankHistory.unshift({date:day(),label,v,name:b[1],after:b[2]})}
+function bankOptions(id,legacy=false){
+return '<label>'+t('حساب الاستلام','Receiving account')+'<select name=bank required>'+s.items.map((b,j)=>b[0]==1?'<option value="'+j+'" '+((id?b===accountRef(id):!legacy&&b===shared())?'selected':'')+'>'+bankName(b)+' · '+num(b[2])+'</option>':'').join('')+'<option value="-1" '+(legacy?'selected':'')+'>'+t('مسجل في الرصيد بالفعل • لا تضف مرة ثانية','Already in balance · no deposit')+'</option></select></label>'}
+function applyDeposit(oldId,oldAmount,idx,value,title){
+ let before=accountRef(oldId),after=s.items[idx]
+ if(oldId&&!before||(+idx!=-1&&after?.[0]!=1))return t('راجع حساب الاستلام','Check account')
+ let changes=new Map()
+ if(before)changes.set(before,-oldAmount)
+ if(after)changes.set(after,round((changes.get(after)||0)+value))
+ for(let [b,n] of changes)if(round(b[2]+n)<0)return t('التصحيح يجعل الحساب سالبًا. راجع الرصيد أولًا.','Correction would overdraw the account.')
+ for(let [b,n] of changes)if(n){b[2]=round(b[2]+n);activity(title,n,b)}
+}
+function income(j=-1){
+ let r=s.items[j],id=r?.[6]
+ form(t('دخل مقبوض • غير دفعة الشغل','Received income • excluding work payments'),field('title',t('المصدر','Source'),r?.[1]||'')+amount('v',t('المبلغ','Amount'),r?.[2]??'')+field('date',t('تاريخ القبض','Received'),r?.[5]||day(),'date')+bankOptions(id,!!r&&!id)+'<small>'+t('لو الفلوس من الشغل الإضافي استخدم «استلام دفعة شغل» لخصمها من المستحقات.','Use Work payment to reduce outstanding work.')+'</small>',v=>{
+ let n=+v.v;if(!v.title.trim()||!(n>0)||round(n)!=n||v.date>day())return t('راجع البيانات وتاريخ القبض','Check values and date')
+ let err=applyDeposit(id,r?.[2],v.bank,n,v.title);if(err)return err
+ s.items[j<0?s.items.length:j]=[2,v.title,n,0,0,v.date,v.bank==-1?null:acctId(s.items[v.bank])]
+ },r?()=>s.items.splice(j,1):null)
+ if(r)$('remove').onclick=()=>{if(!confirm(t('حذف الدخل وعكس الإيداع المرتبط؟','Remove and reverse linked deposit?')))return;let err=applyDeposit(id,r[2],-1,0,r[1]);if(err){$('msg').textContent=err;return}s.items.splice(j,1);$('modal').close();save()}
+}
+function dueNow(){return round(s.opening+sum(s.logs,cost)-s.baseHours-s.paid)}
+function initialPaid(){return round(s.paid-sum(s.payments,p=>Object.hasOwn(p,'note')?0:p.amount))}
+function payment(j=-1){
+ let base=j==-2,p=s.payments[j],old=base?initialPaid():p?.amount||0
+ form(base?t('تصحيح الدفعة الافتتاحية','Correct opening payment'):t('استلام دفعة شغل','Work payment'),line(t('المتبقي عند الشركة','Outstanding'),money(dueNow()))+amount('v',t('المبلغ المقبوض','Received amount'),j==-1?'':old)+(base?'<small>'+t('دفعة سابقة داخلة ضمن أرصدة البداية. التصحيح يغيّر المقبوض والمستحق فقط.','Already included in opening balances. Only paid and due change.')+'</small>':field('date',t('تاريخ القبض','Date'),p?.date||day(),'date')+bankOptions(p?.bank,!!p&&!p.bank))+(j==-1&&outstanding(0)>0?amount('repay',t('من الدفعة لصاحب الأمانة داخل الحساب المشترك (اختياري)','Pay trust owner inside shared account (optional)'),0)+'<small>'+t('عليك لصاحب الأمانة ','You owe ')+money(outstanding(0))+'</small>':''),v=>{
+ let n=+v.v,pay=Number(v.repay||0),b=s.items[v.bank]
+ if(n<0||round(n)!=n||v.date>day()||n>round(old+dueNow())||(!n&&j==-1))return t('راجع المبلغ والتاريخ وحد المستحق','Check amount, date and balance')
+ if(pay&&(b!==shared()||pay>n||pay>outstanding(0)||round(pay)!=pay||b[2]+n<fund()[2]+pay))return t('اختار الحساب المشترك وراجع المبلغ والدين','Check shared account, payment and debt')
+ if(!base){
+ let err=applyDeposit(p?.bank,old,v.bank,n,t('دفعة شغل','Work payment'));if(err)return err
+ let entry={date:v.date,amount:n,bank:b?acctId(b):null}
+ if(j<0)s.payments.push(entry);else s.payments[j]=entry
+ }
+ s.paid=round(s.paid+n-old)
+ if(pay){fund()[2]=round(fund()[2]+pay);s.moves.push({id:0,v:-pay,date:v.date,note:t('سداد من دفعة شغل','Repaid from work payment')})}
+ })
+}
+function reconcile(){
+ let b=shared()
+ form(t('تحديث الحساب المشترك','Update shared account'),line(t('رصيد البنك السابق','Previous balance'),money(b[2]))+line(t('نصيب صاحب الأمانة النقدي','the trust owner’s cash'),money(fund()[2]))+amount('balance',t('الرصيد الفعلي الآن بعد الصرف','Actual balance after spending'),b[2])+amount('loan',t('من أموال صاحب الأمانة استلفت (صفر لو مفيش)','Borrowed from trust owner (zero if none)'),0)+'<small>'+t('اكتب السلفة مرة واحدة فقط. المبلغ المصروف محسوب في رصيد البنك اللي أدخلته.','Record a loan once. Spending is already included in your new balance.')+'</small>',v=>{
+ let balance=+v.balance,loan=+v.loan,need=round(fund()[2]-balance)
+ if(loan>fund()[2]||round(balance)!=balance||round(loan)!=loan)return t('راجع الرصيد وقيمة السلفة','Check amounts')
+ if(loan<need)return t('الرصيد أقل من أمانة صاحب الأمانة. راجع الفرق قبل الحفظ، الحد الأدنى للسلفة ','Check trust shortfall: ')+num(need)
+ let delta=round(balance-b[2]);b[2]=balance;b[7]='shared';activity(t('تحديث الرصيد','Reconciliation'),delta,b)
+ if(loan){fund()[2]=round(fund()[2]-loan);s.moves.push({id:0,v:loan,date:day(),note:t('مع تحديث الرصيد','Balance update')})}
+ })
+}
+function cashPanel(){
+ let b=shared();if(!b)return ''
+ let own=round(b[2]-fund()[2])
+ return box('<div class=flex><h2>'+esc(b[1])+'</h2>'+btn(t('تحديث الرصيد','Update balance'),'reconcile()','primary')+'</div><div class=number>'+money(b[2])+'</div>'+line(t('نصيبك في الحساب','Your share'),money(own))+line(t('المتبقي من أمانة صاحب الأمانة بالحساب','the trust owner’s remaining cash'),money(fund()[2]))+line(t('عليك لصاحب الأمانة • سلف شخصية','Your borrowing'),money(outstanding(0)))+'<div class=row>'+btn(t('استلاف من صاحب الأمانة','Borrow'),'move(0)')+(outstanding(0)?btn(t('سداد لصاحب الأمانة','Repay'),'move(0,true)'):'')+btn(t('استلام دفعة شغل','Work payment'),'payment()')+btn(t('＋ دخل آخر','＋ Other income'),'income()')+'</div>','hero')+'<br>'
+}
+function cashPage(){
+ return cashPanel()+box('<div class=row>'+btn(t('＋ دخل','＋ Income'),'income()','primary')+btn(t('استلام دفعة','Receive payment'),'payment()')+'</div>')+'<br>'+grid(metric(t('إجمالي المقبوض المسجل','Total received'),sum(s.items,r=>r[0]==2?r[2]:0)+s.paid)+metric(t('شغل لسه ما اتقبضش','Unpaid work'),dueNow(),'gold'))+
+ box('<h2>'+t('دفعات الشغل الإضافي','Work receipts')+'</h2>'+s.payments.map((p,j)=>Object.hasOwn(p,'note')?'':line(esc(p.date)+' · '+(accountRef(p.bank)?bankName(accountRef(p.bank)):t('مسجلة سابقًا','Already included')),money(p.amount)+' '+btn(t('تعديل','Edit'),'payment('+j+')'))).join(''))+'<br>'+box('<h2>'+t('دخل آخر','Other income')+'</h2>'+s.items.map((r,j)=>r[0]==2?line(esc(r[1])+' · '+esc(r[5]||'')+' '+(accountRef(r[6])?bankName(accountRef(r[6])):''),money(r[2])+' '+btn(t('تعديل','Edit'),'income('+j+')')):'').join(''))
+}
+function parseTime(str){
+let total=0
+for(let x of str.toLowerCase().split('+')){
+x=x.replace(/\s/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+let a=x.match(/^(\d+):([0-5]?\d)(?::([0-5]?\d))?$/),b=x.match(/^(?:(\d+)h)?(?:(\d+)m)?$/)
+if(a)total+=3600*a[1]+60*a[2]+Number(a[3]||0)
+else if(b&&x)total+=3600*(b[1]||0)+60*(b[2]||0)
+else return 0
+}return total}
+function session(j=-1,d=day(),timer=0){
+let r=s.logs[j]||{date:d,sec:timer,note:'',rate:s.rate||''},n=r.sec
+form(t('فترة عمل','Work session'),field('date',t('اليوم','Date'),r.date,'date')+'<select name=mode onchange="byTime.hidden=this.value==0;byRange.hidden=this.value==1"><option value=0>'+t('مدة','Duration')+'</option><option value=1>'+t('من / إلى','Start / end')+'</option></select><div id=byRange>'+field('length',t('المدة','Duration'),n?Math.floor(n/3600)+':'+pad(Math.floor(n/60)%60)+':'+pad(n%60):'','text','dir=ltr placeholder="2:00 + 1h + 15m"')+'</div><div id=byTime hidden>'+field('a',t('من','From'),'','time','')+field('b',t('إلى','To'),'','time','')+'</div>'+amount('rate',t('سعر الساعة','Hourly rate'),r.rate)+field('note',t('ملاحظة اختيارية','Optional note'),r.note,'text',''),v=>{
+let sec=v.mode=='1'?(v.a&&v.b?parseTime(v.b)-parseTime(v.a):0):parseTime(v.length)
+if(!(Number(v.rate)>0))return t('أدخل سعر الساعة','Enter an hourly rate')
+if(!(sec>0)||sec+sum(s.logs.filter(x=>x!==r&&x.date==v.date),x=>x.sec)>86400)return t('راجع المدة، الحد اليومي 24 ساعة','Check duration, daily limit 24h')
+s.logs[j<0?s.logs.length:j]={sec,date:v.date,note:v.note,rate:+v.rate};month=v.date.slice(0,7);page=3;if(timer)s.clock=0
+},j<0?null:()=>s.logs.splice(j,1))}
+function elapsed(){return s.clock+(s.start?Math.max(0,Date.now()-s.start):0)}
+function tick(){if(!s)return;let n=Math.floor(elapsed()/1000);if($('clock'))$('clock').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60)+':'+pad(n%60)}
+function toggleTimer(){if(s.start){s.clock=elapsed();s.start=0}else s.start=Date.now();save()}
+function finishTimer(){if(s.start)toggleTimer();let n=Math.floor(elapsed()/1000);if(n)session(-1,day(),n);else $('error').textContent=t('شغّل المؤقت أولًا','Start timer first')}
+const desktop=!!window.chrome?.webview?.hostObjects,host=desktop?chrome.webview.hostObjects.sync.vault:null
+const enc=new TextEncoder(),dec=new TextDecoder(),b64=a=>btoa(Array.from(new Uint8Array(a),v=>String.fromCharCode(v)).join('')),bytes=x=>Uint8Array.from(atob(x),z=>z.charCodeAt(0)),random=n=>crypto.getRandomValues(new Uint8Array(n))
+let secret,salt,raw='',pending=Promise.resolve(),busy=0,blocked=false,clash=null,again=false,needLogin=false,lastUse=Date.now(),syncing=false,statusText='',waitingLock=false
+const readLocal=()=>desktop?host.Local():localStorage.getItem('kfPersonal.vault')||'',enabled=()=>desktop?host.Enabled():cloud.linked(),kept=()=>JSON.parse(localStorage.getItem('kfPersonal.kept')||'[]')
+function writeLocal(x){if(desktop)host.Save(x);else{if(raw)localStorage.setItem('kfPersonal.previous',raw);localStorage.setItem('kfPersonal.vault',x)}raw=x}
+function keepCopy(x){if(desktop)host.Backup(x);else localStorage.setItem('kfPersonal.kept',JSON.stringify([{at:new Date().toISOString(),x},...kept()].slice(0,5)))}
+async function derive(password,salt){
+let material=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey'])
+return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function decrypt(x,key){let p=JSON.parse(x);if(p.kf!==1)throw Error();return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(p.iv)},key,bytes(p.data))))}
+async function encrypt(data){
+let iv=random(12)
+return JSON.stringify({kf:1,salt:b64(salt),iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,enc.encode(data)))})}
+function status(x){statusText=x;$('status').textContent=x;if($('syncMsg'))$('syncMsg').textContent=x}
+function save(){
+ if(!secret)return
+ s.prev=[s.rev,...(s.prev||[])].filter(Boolean).slice(0,250);s.rev=crypto.randomUUID();s.updated=new Date().toISOString()
+ const data=JSON.stringify(s);busy++;render()
+ pending=pending.then(async()=>{let x=await encrypt(data);if(raw!==readLocal())throw Error();writeLocal(x);status(t('محفوظ ومشفّر على الجهاز','Saved on this device · encrypted'))}).catch(()=>{blocked=true;alert(t('تعذر الحفظ. لا تغلق النافذة. تحقق من مساحة التخزين وعدم فتح نسخة أخرى.','Save failed. Check storage and other windows before closing.'))}).finally(()=>{busy--;if(!busy&&!blocked)syncNow()})
+ return pending
+}
+async function syncNow(manual){
+ if(!s||!secret||!enabled()||blocked||waitingLock)return
+ if(clash){if(manual===true)showClash();return}
+ if(busy||syncing){again=true;return}
+ if($('modal').open)return
+ syncing=true;again=false
+ try{
+ let r=desktop?host.Remote():await cloud.read(),other=null
+ if(needLogin){needLogin=false;render()}
+ if(r&&r!==raw)try{other=await decrypt(r,secret)}catch{status(t('ملف OneDrive تالف أو بكلمة مرور مختلفة · لم يتغير أي ملف','OneDrive file is damaged or uses another password · nothing changed'));return}
+ if(busy||!secret||$('modal').open||waitingLock){again=true;return}
+ if(r===raw)status(t('متزامن مع OneDrive ✓','In sync with OneDrive ✓'))
+ else if(!other||(s.prev||[]).includes(other.rev)){
+ if(desktop){if(!host.Push(r,raw))throw Error()}else await cloud.write(raw)
+ status(t('تم الحفظ على OneDrive ✓','Saved to OneDrive ✓'))
+ }else if(other.rev===s.rev||(other.prev||[]).includes(s.rev)){
+ if(raw!==readLocal())throw Error()
+ writeLocal(r);s=other;render();status(t('تم استقبال التحديث ✓','Received changes ✓'))
+ }else{clash={r,other};render();status(t('تعارض نسخ · المزامنة متوقفة لحد ما تختار','Two versions · sync is waiting for your choice'));showClash()}
+ }catch(e){
+ if(e.code==='signin'&&!needLogin){needLogin=true;render()}
+ if(e.code==='changed')again=true
+ status(e.code==='signin'?t('محفوظ على الجهاز · جدّد دخول Microsoft للمزامنة','Saved on this device · sign in to sync'):e.code==='offline'?t('محفوظ على الجهاز · في انتظار الإنترنت','Saved on this device · waiting for internet'):e.code==='changed'?t('وصل تحديث جديد · إعادة المحاولة','Newer version found · retrying'):t('لم تتم المزامنة · راجع الاتصال ومجلد OneDrive','Sync unavailable · check connection and OneDrive folder'))
+ }finally{syncing=false;if(again)setTimeout(syncNow,400)}
+}
+function notices(){
+ return (clash?box('<div class=flex><b class=gold>'+t('فيه تعديلات مختلفة على جهازين','Different changes on two devices')+'</b>'+btn(t('مراجعة واختيار','Review'),'showClash()','primary')+'</div>')+'<br>':'')+
+ (needLogin?box('<div class=flex><span>'+t('انتهى دخول Microsoft. بياناتك محفوظة على الجهاز.','Microsoft sign-in expired. Your data is saved on this device.')+'</span>'+btn(t('تجديد الدخول','Sign in'),'connect()','primary')+'</div>')+'<br>':'')
+}
+// Readable list of entries found in version a and missing from version b.
+function onlyIn(a,b){
+ let out=[],each=(k,show)=>{let left=(b[k]||[]).map(x=>JSON.stringify(x));for(let x of a[k]||[]){let i=left.indexOf(JSON.stringify(x));if(i<0)out.push(show(x));else left.splice(i,1)}}
+ each('items',r=>line((r[0]===4&&r[5]==='fund'?names()[4]:names()[r[0]])+' · '+esc(r[1]),money(r[2])))
+ each('logs',r=>line(names()[3]+' · '+esc(r.date)+' '+esc(r.note||''),dur(r.sec)))
+ each('payments',r=>line(t('دفعة شغل','Work payment')+' · '+esc(r.date),money(r.amount)))
+ each('moves',r=>line((r.v>0?t('سلفة','Loan'):t('سداد','Payment'))+' · '+esc(r.date)+' '+esc(r.note||''),money(Math.abs(r.v))))
+ each('people',x=>x?line(t('شخص','Person'),esc(x)):'')
+ for(let [k,n] of [['rate',t('سعر الساعة','Hourly rate')],['budget',names()[7]],['paid',t('إجمالي المقبوض من الشغل','Work received')]])if(a[k]!==b[k])out.push(line(n,money(a[k]||0)))
+ if(JSON.stringify([a.rates,a.quotes])!==JSON.stringify([b.rates,b.quotes]))out.push(line(t('أسعار الذهب','Gold prices'),t('مختلفة','Different')))
+ return out.join('')||'<p class=muted>'+t('لا توجد بيانات إضافية','Nothing extra')+'</p>'
+}
+function showClash(){
+ if(!clash||$('modal').open)return
+ let when=x=>x.updated?'<bdi dir=ltr>'+esc(new Date(x.updated).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))+'</bdi>':'—',side=(title,a,b,fn)=>box('<h2>'+title+'</h2><small>'+t('آخر تعديل ','Last change ')+when(a)+'</small><details open><summary>'+t('الموجود هنا فقط','Only in this version')+'</summary>'+onlyIn(a,b)+'</details><br>'+btn(t('اعتماد هذه النسخة','Use this version'),fn,'primary'))
+ $('modal').innerHTML='<h2>'+t('اختار النسخة الصحيحة','Choose the right version')+'</h2><p class=muted>'+t('حصل تعديل على جهازين قبل المزامنة. النسخة الأخرى هتتحفظ مشفّرة في النسخ الاحتياطية، والبيانات الناقصة تتسجل يدويًا بعد الاختيار.','Two devices changed before syncing. The other version is kept as an encrypted backup; re-enter anything missing after choosing.')+'</p><br>'+side(t('هذا الجهاز','This device'),s,clash.other,'settle(true)')+'<br>'+side('OneDrive',clash.other,s,'settle(false)')+'<br>'+btn(t('لاحقًا','Later'),'modal.close()')
+ $('modal').showModal()
+}
+async function settle(mine){
+ let c=clash;$('modal').close();if(!c)return
+ await pending
+ try{
+ if(raw!==readLocal())throw Error()
+ keepCopy(mine?c.r:raw)
+ if(mine){s.prev=[...(s.prev||[]).slice(0,120),c.other.rev,...(c.other.prev||[]).slice(0,120)];clash=null;await save()}
+ else{writeLocal(c.r);s=c.other;clash=null;render();syncNow()}
+ }catch{alert(t('تعذر الحفظ. النسختان كما هما.','Could not save. Both versions are unchanged.'))}
+}
+async function connect(){await pending;try{await cloud.signIn()}catch(e){alert(e.code==='setup'?t('دخول Microsoft لسه ما اتفعّلش في هذه النسخة.','Microsoft sign-in is not set up in this version yet.'):t('تعذر فتح دخول Microsoft','Could not open Microsoft sign-in'))}}
+const noDrive=()=>t('سجّل دخول OneDrive على الكمبيوتر بحساب Microsoft شخصي أولًا. حساب الشغل غير مستخدم هنا.','Sign in to OneDrive on this PC with a personal Microsoft account first. Work accounts are not used.'),badFolder=()=>t('اختار مجلد KH Finance الموجود داخل Apps في OneDrive الشخصي. المجلد يظهر بعد أول دخول من الآيفون.','Choose the KH Finance folder inside Apps in your personal OneDrive. It appears after the first iPhone sign-in.')
+async function configure(){
+ if(!desktop)return connect()
+ if(!host.Enabled()&&!host.Drive())return alert(noDrive())
+ try{host.Toggle();clash=null;statusText='';render();await syncNow()}catch{alert(badFolder())}}
+function disconnect(){if(confirm(t('إيقاف المزامنة على هذا الهاتف؟ البيانات تفضل محفوظة عليه.','Stop syncing on this phone? Data stays on it.'))){cloud.forget();needLogin=false;clash=null;statusText='';render()}}
+function configPanel(){
+return line('OneDrive',(desktop?btn(enabled()?t('إيقاف المزامنة','Stop sync'):t('اختيار مجلد KH Finance','Choose KH Finance folder'),'configure()'):btn(t('دخول Microsoft','Microsoft sign in'),'configure()')+(enabled()?' '+btn(t('إيقاف','Stop'),'disconnect()'):'')))+
+'<p id=syncMsg class=good>'+esc(statusText)+'</p><small>'+esc(desktop?host.PathInfo():'OneDrive · Apps / KH Finance')+'</small>'+line(t('تحديث','Refresh'),btn('OneDrive ↻','syncNow(true)'))+(desktop?line(t('نسخ مشفرة محلية · آخر 50 تغيير','Local encrypted backups · last 50 changes'),btn(t('استعادة','Restore'),'restore()')):
+(localStorage.getItem('kfPersonal.previous')?line(t('النسخة قبل آخر حفظ','Version before last save'),btn(t('استعادة','Restore'),'restore(-1)')):'')+kept().map((k,i)=>line(t('نسخة من تعارض ','Conflict copy ')+'<bdi dir=ltr>'+esc(new Date(k.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))+'</bdi>',btn(t('استعادة','Restore'),'restore('+i+')'))).join(''))
+}
+async function restore(i){try{let x=desktop?host.Restore():i<0?localStorage.getItem('kfPersonal.previous'):kept()[i].x;if(!x)return;let old=await decrypt(x,secret);if(!confirm(t('استعادة النسخة وتسجيلها كتحديث جديد؟','Restore as new revision?')))return;old.rev=s.rev;old.prev=s.prev;s=old;await save()}catch{alert(t('تعذر فتح النسخة بنفس كلمة المرور','Could not open this copy with the same password'))}}
+async function lock(){if(!secret)return;waitingLock=true;document.body.style.visibility='hidden';await pending;location.reload()}
+function openCloud(){
+ if(!host.Enabled()&&!host.Drive())return $('warning').textContent=noDrive()
+ try{if(!host.Enabled()&&!host.Toggle())return;let x=host.Remote();if(!x)return $('warning').textContent='لا توجد خزنة في هذا المجلد حتى الآن. انتظر انتهاء مزامنة OneDrive وحاول مرة أخرى.';login(x)}catch{$('warning').textContent=badFolder()}}
+async function login(given=''){
+ const page=x=>$('app').innerHTML='<div style="max-width:450px;margin:8vh auto">'+box('<div class=logo dir=ltr><b>KH</b>Finance</div>'+x+'<br><small>AES-GCM · KH Finance</small>')+'</div>'
+ document.querySelector('aside').hidden=true;$('app').style.margin='auto'
+ raw=readLocal()||given
+ let note=''
+ if(!desktop){
+ let err=await cloud.finish()
+ if(err)note=err==='offline'?'لا يوجد اتصال بالإنترنت.':'لم يكتمل دخول Microsoft ('+esc(err)+'). حاول مرة أخرى.'
+ if(!raw){
+ let ok=false
+ if(cloud.ready()){page('<p>جارٍ البحث عن الخزنة في OneDrive…</p>');try{raw=await cloud.read();ok=true}catch(e){note=e.code==='offline'?'لا يوجد اتصال بالإنترنت.':'تعذر قراءة OneDrive. حاول مرة أخرى.'}}
+ if(!ok)return page('<h2>ربط الآيفون بـ OneDrive</h2><p class=muted>ادخل بحساب Microsoft الشخصي. التطبيق يصل لمجلده فقط، والبيانات مشفرة قبل رفعها.</p><br>'+btn('دخول Microsoft','connect()','primary')+'<p id=warning class=bad>'+note+'</p>')
+ }}
+ let create=!raw
+ page('<h2>'+(create?'إنشاء كلمة مرور لبياناتك':'فتح الخزنة')+'</h2>'+(create&&!desktop?'<p class=gold>لا توجد خزنة على OneDrive. لو بياناتك على الكمبيوتر، فعّل المزامنة هناك أولًا ثم اضغط تحديث.</p>'+btn('تحديث ↻','login()')+'<br><br>':'')+'<form><label>كلمة المرور · Password<input type=password required minlength=12 autocomplete=off></label>'+(create?'<label>تأكيد كلمة المرور<input type=password required minlength=12 autocomplete=off></label><p>استخدم 12 حرفًا على الأقل واحتفظ بكلمة المرور. لا يمكن استرجاعها من التطبيق.</p>':'')+'<button class=primary>'+(create?'إنشاء خزنة فارغة':'فتح · Unlock')+'</button></form><p id=warning class=bad>'+note+'</p>'+(desktop?create?btn('عندي خزنة على OneDrive','openCloud()'):'':!cloud.ready()&&cloud.linked()&&cloud.stale()?btn('تجديد دخول Microsoft','connect()'):''))
+ $('app').querySelector('form').onsubmit=async e=>{
+ e.preventDefault();let p=e.target.querySelectorAll('input');if(create&&p[0].value!=p[1].value){$('warning').textContent='كلمتا المرور غير متطابقتين';return}
+ try{
+ e.target.querySelector('button').disabled=true
+ salt=create?random(16):bytes(JSON.parse(raw).salt)
+ let k=await derive(p[0].value,salt)
+ s=create?fresh():await decrypt(raw,k)
+ if(!create&&!readLocal()){let x=raw;raw='';writeLocal(x)}
+ secret=k
+ if(!desktop)await cloud.unlocked()
+ $('app').style.margin='';document.querySelector('aside').hidden=false;lastUse=Date.now()
+ if(create)await save();else{render();syncNow()}
+ }catch(err){if($('warning')){$('warning').textContent=create?'تعذر إنشاء الخزنة. تحقق من صلاحية الكتابة والمساحة.':'تحقق من كلمة المرور وملف الخزنة.';e.target.querySelector('button').disabled=false}}
+ }}
+for(let ev of ['pointerdown','keydown','touchstart','wheel'])document.addEventListener(ev,()=>lastUse=Date.now())
+setInterval(()=>{if(secret&&Date.now()-lastUse>600000)lock();else syncNow()},20000)
+window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(secret&&Date.now()-lastUse>600000)lock();else syncNow()})
+window.addEventListener('online',()=>syncNow())
+// Microsoft sign-in (authorization code + PKCE) and the OneDrive app folder, for the phone build only.
+// Only the encrypted vault text ever passes through here. The refresh token is stored encrypted with the vault key.
+const cloud=(()=>{
+ const client='00000000-0000-0000-0000-000000000000',login='https://login.microsoftonline.com/consumers/oauth2/v2.0/',root='https://graph.microsoft.com/v1.0/me/drive/special/approot',file=root+':/vault.kf',scope='Files.ReadWrite.AppFolder offline_access',K='kfPersonal.'
+ const url64=a=>b64(a).replaceAll('+','-').replaceAll('/','_').replaceAll('=',''),home=()=>location.origin+location.pathname.replace(/index\.html$/,'')
+ const problem=code=>Object.assign(Error(code),{code})
+ let access='',expires=0,refresh='',last=null
+ async function request(url,options){try{return await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',...options})}catch{throw problem('offline')}}
+ async function token(fields){
+  let r=await request(login+'token',{method:'POST',body:new URLSearchParams({client_id:client,scope,...fields})}),x=await r.json().catch(()=>({}))
+  if(!r.ok){
+   if(r.status>=500||r.status===429)throw problem('offline')
+   access=refresh='';localStorage.removeItem(K+'token');throw problem('signin')
+  }
+  access=x.access_token;expires=Date.now()+x.expires_in*1000;refresh=x.refresh_token||refresh;await remember()
+ }
+ async function remember(){
+  if(!secret||!refresh)return
+  let iv=random(12);localStorage.setItem(K+'token',JSON.stringify({iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,enc.encode(refresh)))}))
+ }
+ async function call(url,options={},retry=true){
+  if(!access||expires<Date.now()+60000){if(!refresh)throw problem('signin');await token({grant_type:'refresh_token',refresh_token:refresh})}
+  let r=await request(url,{...options,headers:{...options.headers,Authorization:'Bearer '+access}})
+  if(r.status===401&&retry){access='';return call(url,options,false)}
+  return r
+ }
+ return {
+  linked:()=>!!localStorage.getItem(K+'linked'),
+  ready:()=>!!(access||refresh),
+  // Refresh tokens issued to browser apps last about 24 hours and cannot be extended.
+  stale:()=>Date.now()-Number(localStorage.getItem(K+'linked')||0)>23*3600000,
+  async signIn(){
+   if(/^[0-]+$/.test(client))throw problem('setup') // page published before the Microsoft registration
+   let verifier=url64(random(32)),state=url64(random(16)),challenge=url64(await crypto.subtle.digest('SHA-256',enc.encode(verifier)))
+   localStorage.setItem(K+'login',JSON.stringify({verifier,state,at:Date.now()}))
+   location.assign(login+'authorize?'+new URLSearchParams({client_id:client,response_type:'code',response_mode:'fragment',redirect_uri:home(),scope,state,code_challenge:challenge,code_challenge_method:'S256'}))
+  },
+  // Handles the return from Microsoft. Gives '' when all is well, otherwise a short error code.
+  async finish(){
+   let q=new URLSearchParams(location.hash.slice(1));if(!q.has('state'))return ''
+   history.replaceState(null,'',home())
+   let saved=JSON.parse(localStorage.getItem(K+'login')||'null');localStorage.removeItem(K+'login')
+   if(!saved||saved.state!==q.get('state')||Date.now()-saved.at>900000)return 'state'
+   if(!q.get('code'))return q.get('error')||'signin'
+   try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:home(),code_verifier:saved.verifier})}catch(e){return e.code||'signin'}
+   localStorage.setItem(K+'linked',Date.now());return ''
+  },
+  // Called once the vault is open: keeps a fresh sign-in, or brings back the saved one.
+  async unlocked(){
+   if(refresh)return remember()
+   try{let x=JSON.parse(localStorage.getItem(K+'token'));if(x)refresh=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(x.iv)},secret,bytes(x.data)))}catch{localStorage.removeItem(K+'token')}
+  },
+  forget(){access=refresh='';last=null;for(let k of ['token','linked','login'])localStorage.removeItem(K+k)},
+  async read(){
+   let r=await call(file)
+   if(r.status===404){last=null;let f=await call(root);if(!f.ok)throw problem('graph');return ''}
+   if(!r.ok)throw problem('graph')
+   let m=await r.json();if(last&&last.etag===m.eTag)return last.text
+   let link=m['@microsoft.graph.downloadUrl'],d=link?await request(link).catch(()=>null):null
+   // Without a working direct link, ask Graph for the bytes themselves.
+   if(!d?.ok)d=await call(file+':/content')
+   if(!d.ok)throw problem('graph')
+   let text=await d.text();last={etag:m.eTag,text};return text
+  },
+  // Replaces only the version that read() returned; anything newer makes this fail.
+  async write(text){
+   let r=await call(file+':/content'+(last?'':'?@microsoft.graph.conflictBehavior=fail'),{method:'PUT',headers:{'Content-Type':'text/plain',...(last?{'If-Match':last.etag}:{})},body:text})
+   if(r.status===412||r.status===409){last=null;throw problem('changed')}
+   if(!r.ok)throw problem('graph')
+   last={etag:(await r.json()).eTag,text}
+  }
+ }
+})()
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})
+navigator.storage?.persist?.()
+
+setInterval(tick,1000);login()
+</script><style>@media print{aside,button,footer{display:none}main{margin:0}*{color:black!important;background:white!important}}</style></html>
