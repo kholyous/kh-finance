@@ -1,5 +1,5 @@
 // Keeps the page itself available offline. It never sees or stores vault data or Microsoft requests.
-const store='kf-C1F0EC200802',files=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
+const store='kf-77A7F22D2485',files=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(store).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kf-')&&x!==store).map(x=>caches.delete(x)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
